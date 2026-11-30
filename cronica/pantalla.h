@@ -30,7 +30,7 @@ void pantallaRellena(uint32_t rgb888) {
   gfx->fillScreen(gfx->color565((rgb888 >> 16) & 255, (rgb888 >> 8) & 255, rgb888 & 255));
   Cache_WriteBack_Addr((uint32_t)fb, 800 * 480 * 2);
 }
-void luz(uint8_t brillo) { ledcSetup(7, 5000, 8); ledcAttachPin(2, 7); ledcWrite(7, brillo); }
+void luz(uint8_t brillo) { pinMode(2, OUTPUT); digitalWrite(2, brillo ? HIGH : LOW); }   // v0.2.1: a tope (con PWM salia oscura)
 
 // ---------- tactil GT911 (I2C en 19/20, reset en 38) ----------
 uint8_t gtDir = 0; uint16_t gtW = 800, gtH = 480;
