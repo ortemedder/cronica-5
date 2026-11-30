@@ -1,7 +1,8 @@
 // La Cronica de Sion en la pantalla de 5" (placa ESP32-8048S050C: ESP32-S3 N16R8, 800x480, tactil GT911)
 // Lee de GitHub ortemedder/cdsn-datos: faccion.json (noticias, noticia fija, hemeroteca), noticia_fija.txt y cronica_ia.json.
+// v0.2: pantalla con Arduino_GFX 1.4.9 (con LovyanGFX temblaba).
 // Placa en el IDE: "ESP32S3 Dev Module", paquete esp32 2.0.17, PSRAM "OPI PSRAM", Flash 16MB,
-// Partition Scheme "16M Flash (3MB APP/9.9MB FATFS)". Librerias: LovyanGFX y ArduinoJson 7.
+// Partition Scheme "16M Flash (3MB APP/9.9MB FATFS)". Librerias: GFX Library for Arduino 1.4.9, LovyanGFX y ArduinoJson 7.
 // Cmdr Ortem Ed Der (ortemedder@gmail.com) y Claude.
 
 #if __has_include("mi_wifi.h")
@@ -11,6 +12,7 @@
 #endif
 #include "config.h"
 #include "pantalla.h"
+#define PROF_SPRITE lgfx::rgb565_nonswapped   // mismo formato que la imagen de la pantalla
 #include "texto.h"
 #include "modelo.h"
 #include "red.h"
@@ -53,7 +55,7 @@ void toca(int x, int y) {   // un toque corto en (x, y)
 }
 void miraTactil() {
   int32_t x, y;
-  bool t = tft.getTouch(&x, &y);
+  bool t = tactil(&x, &y);
   uint32_t ms = millis();
   if (t) {
     tToque = ms;
@@ -77,19 +79,19 @@ void setup() {
   delay(200);
   Serial.printf("\nLa Cronica de Sion %s - PSRAM %u, flash %u\n", VERSION, ESP.getPsramSize(), ESP.getFlashChipSize());
   setenv("TZ", ZONA_HORARIA, 1); tzset();
-  tft.init();
-  tft.setBrightness(200);
-  tft.fillScreen(TFT_BLACK);
+  if (!pantallaInicia()) Serial.println("ERROR: pantalla");
+  luz(200);
+  pantallaRellena(0x000000);
   cargaFuentes();
   iniciaMaqueta();
   presentacion();
-  for (auto *s : {&lienzo, &cabS, &teleS}) { s->setPsram(true); s->setColorDepth(16); }
+  for (auto *s : {&lienzo, &cabS, &teleS}) { s->setPsram(true); s->setColorDepth(PROF_SPRITE); }
   if (!lienzo.createSprite(ANCHO, CON_H) || !cabS.createSprite(ANCHO, CAB_H) || !teleS.createSprite(ANCHO, TEL_H))
     Serial.println("ERROR: sin memoria para la pantalla (¿PSRAM activada como OPI?)");
   if (FFat.begin(true)) cargaCache(); else Serial.println("FFat no disponible (¿Partition Scheme con FATFS?)");
   xTaskCreatePinnedToCore(tareaRed, "red", 16384, nullptr, 1, nullptr, 0);
   delay(1200);   // que se vea la presentacion
-  tft.fillScreen(C_FONDO);
+  pantallaRellena(C_FONDO);
   rehace();
   pintaCabecera();
   pintaTeletipo(0);

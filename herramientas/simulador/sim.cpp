@@ -9,6 +9,8 @@
 SerialFalso Serial;
 uint32_t millis() { using namespace std::chrono; static auto t0 = steady_clock::now(); return duration_cast<milliseconds>(steady_clock::now() - t0).count(); }
 LGFX_Sprite tft;   // hace de pantalla
+#define PROF_SPRITE 16
+void vuelca(LGFX_Sprite &s, int x, int y) { s.pushSprite(&tft, x, y); }
 #include "../../cronica/config.h"
 #include "../../cronica/texto.h"
 #include "../../cronica/modelo.h"

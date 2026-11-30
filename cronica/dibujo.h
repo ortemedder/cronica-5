@@ -160,7 +160,7 @@ void pintaContenido(int32_t scroll) {
     int ty = (int64_t)scroll * (CON_H - th) / (altoContenido - CON_H);
     lienzo.fillRoundRect(ANCHO - 6, ty, 4, th, 2, moviendo ? C_AMARILLO : C_NAR_OSC);
   }
-  lienzo.pushSprite(0, CON_Y);
+  vuelca(lienzo, 0, CON_Y);
 }
 
 // ---------- cabecera: emblemas, titulo, banda HUD y estado ----------
@@ -218,7 +218,7 @@ void pintaCabecera() {
   int total = 0; for (auto &s : I) total += g.textWidth(s);
   int hueco = (x1 - x0 - 36 - total) / max<int>(1, I.size() - 1), x = x0 + 18;
   for (auto &s : I) { g.drawString(s, x, y0 + 4); x += g.textWidth(s) + hueco; }
-  g.pushSprite(0, 0);
+  vuelca(g, 0, 0);
 }
 
 // ---------- teletipo con los titulares ----------
@@ -251,13 +251,13 @@ void pintaTeletipo(float dt) {
       }
     }
   }
-  g.pushSprite(0, TEL_Y);
+  vuelca(g, 0, TEL_Y);
 }
 
 // ---------- presentacion al encender ----------
 void presentacion() {
-  LGFX_Sprite s(&tft); s.setPsram(true); s.setColorDepth(16);
-  if (!s.createSprite(ANCHO, ALTO)) { tft.fillScreen(C_FONDO); return; }
+  LGFX_Sprite s(&tft); s.setPsram(true); s.setColorDepth(PROF_SPRITE);
+  if (!s.createSprite(ANCHO, ALTO)) return;
   s.fillScreen(C_FONDO);
   emblema(s, (ANCHO - EMB_G_PX) / 2, 40, EMB_G_COL, EMB_G_ALF, EMB_G_PX, false);
   s.setFont(&FU[CABF].f); s.setTextColor((uint32_t)C_CREMA);
@@ -266,5 +266,5 @@ void presentacion() {
   t = "by Cmdr Ortem Ed Der"; s.drawString(t, (ANCHO - s.textWidth(t)) / 2, 280);
   s.setFont(&FU[MONO].f); s.setTextColor((uint32_t)C_NAR_OSC);
   String v = String("Pantalla de 5\" · ") + VERSION + " · conectando al WiFi…"; s.drawString(v, (ANCHO - s.textWidth(v)) / 2, 330);
-  s.pushSprite(0, 0); s.deleteSprite();
+  vuelca(s, 0, 0); s.deleteSprite();
 }

@@ -1,7 +1,7 @@
 // config.h - version, direcciones de los datos, tiempos y colores de La Cronica
 #pragma once
 
-#define VERSION "v0.1.2"
+#define VERSION "v0.2"
 #define TELETIPO 1   // 0 = teletipo quieto (para probar si el parpadeo viene de moverlo)
 
 // Datos (los mismos que lee la web cdsn-web)
