@@ -116,12 +116,12 @@ bool bucleRegistro(uint32_t ms) {   // true mientras se ensena el registro
   if (verRegistro != estabaReg) {
     estabaReg = verRegistro;
     tocando = false; vel = 0; tocaReg = false;
-    if (verRegistro) { regRepinta = true; tCab = 0; }
+    if (verRegistro) { regRepinta = true; tCab = 0; pintaTeleReg(); }
     else { repinta = true; pintaCabecera(); pintaTeletipo(0); tCab = ms; }
   }
   if (!verRegistro) return false;
-  if (ms - tCab > 1000) { pintaCabReg(); pintaTeleReg(); tCab = ms; }   // el estado cada segundo
-  if (regRepinta && ms - tFrame >= FRAME_MS) { pintaRegistro(); regRepinta = false; tFrame = ms; }
+  if (ms - tCab > 10000 || (regRepinta && ms - tCab > 2000)) { pintaCabReg(); tCab = ms; }   // el estado: poco a menudo (cada copia a la pantalla la hace parpadear)
+  if (regRepinta && ms - tFrame >= 500) { pintaRegistro(); regRepinta = false; tFrame = ms; }
   return true;
 }
 
