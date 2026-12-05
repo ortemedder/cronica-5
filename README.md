@@ -45,6 +45,7 @@ Capturas del simulador: `imagenes/` (`registro.png` = pantalla del autosalto).
 - Las imágenes con datos de la web (marcador de la guerra, influencia de 7 días) necesitan `sistemas` de faccion.json: de momento no salen.
 
 ## Versiones
+- v0.3.1 (05/12/2026): pantalla otra vez a 16 MHz (a 14 sale en blanco).
 - v0.3 (05/12/2026): pantalla del registro del autosalto por WiFi (UDP 47805), sobre la v0.2.1. Reloj de la pantalla en config.h (PANTALLA_MHZ) para probar contra el parpadeo. Compila con esp32 2.0.17 y Arduino_GFX 1.4.9; probada en el simulador.
 - v0.2.1 (30/11/2026): luz a tope; prueba_gfx v2.
 - v0.2 (30/11/2026): la pantalla pasa a Arduino_GFX (con LovyanGFX temblaba en todos los ajustes); táctil GT911 leído directamente.
