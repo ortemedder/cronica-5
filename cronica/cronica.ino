@@ -13,9 +13,10 @@
 #include "pantalla.h"
 #include "texto.h"
 #include "modelo.h"
-#include "red.h"
 #include "maqueta.h"
 #include "dibujo.h"
+#include "registro.h"
+#include "red.h"
 
 int32_t scroll = 0;          // cuanto se ha bajado (px)
 float vel = 0;               // inercia al soltar (px/s)
@@ -33,8 +34,9 @@ void rehace() {   // vuelve a montar la Cronica (datos nuevos, otra seccion, abr
 bool tocando = false, arrastra = false;
 int32_t tx0, ty0, scroll0, yAnt; uint32_t tAnt;
 void toca(int x, int y) {   // un toque corto en (x, y)
-  if (y < CON_Y) {   // cabecera o teletipo: arriba del todo
+  if (y < CON_Y) {   // cabecera o teletipo: arriba del todo; si ya esta arriba, el registro del autosalto
     if (scroll > 0) vel = -max(1500.0f, scroll * 3.0f);
+    else if (hayReg) { verRegistro = true; tRegAct = millis(); }
     return;
   }
   int32_t cy = scroll + (y - CON_Y);
@@ -88,6 +90,8 @@ void setup() {
     Serial.println("ERROR: sin memoria para la pantalla (¿PSRAM activada como OPI?)");
   if (FFat.begin(true)) cargaCache(); else Serial.println("FFat no disponible (¿Partition Scheme con FATFS?)");
   xTaskCreatePinnedToCore(tareaRed, "red", 16384, nullptr, 1, nullptr, 0);
+  colaReg = xQueueCreate(40, sizeof(LineaUdp));
+  xTaskCreatePinnedToCore(tareaUdp, "udp", 6144, nullptr, 1, nullptr, 0);
   delay(1200);   // que se vea la presentacion
   tft.fillScreen(C_FONDO);
   rehace();
@@ -95,9 +99,33 @@ void setup() {
   tTele = millis();
 }
 
+// ---------- pantalla del registro del autosalto (registro.h) ----------
+bool estabaReg = false, tocaReg = false;
+bool bucleRegistro(uint32_t ms) {   // true mientras se ensena el registro
+  recogeRegistro();
+  if (verRegistro && ms - tRegAct > REG_MS) verRegistro = false;   // el PC ya no manda: vuelve a La Cronica
+  int32_t x, y;
+  if (verRegistro) {
+    bool t = tft.getTouch(&x, &y);
+    if (t) tocaReg = true;
+    else if (tocaReg) { tocaReg = false; verRegistro = false; }   // tocar: vuelve a La Cronica
+  }
+  if (verRegistro != estabaReg) {
+    estabaReg = verRegistro;
+    tocando = false; vel = 0; tocaReg = false;
+    if (verRegistro) { regRepinta = true; tCab = 0; }
+    else { repinta = true; pintaCabecera(); tCab = ms; }
+  }
+  if (!verRegistro) return false;
+  if (ms - tCab > 1000) { pintaCabReg(); pintaTeleReg(); tCab = ms; }   // el estado cada segundo
+  if (regRepinta && ms - tFrame >= 33) { pintaRegistro(); regRepinta = false; tFrame = ms; }
+  return true;
+}
+
 void loop() {
   uint32_t ms = millis();
-  if (recogeNuevos()) { rehace(); pintaCabecera(); tCab = ms; }
+  if (recogeNuevos()) { rehace(); if (!verRegistro) { pintaCabecera(); tCab = ms; } }
+  if (bucleRegistro(ms)) { delay(1); return; }
   miraTactil();
   if (!tocando && vel != 0) {   // inercia
     float dt = (ms - tIner) / 1000.0f; if (dt > 0.1f) dt = 0.1f;

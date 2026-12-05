@@ -5,6 +5,7 @@
 #include <WiFiClientSecure.h>
 #include <HTTPClient.h>
 #include <FFat.h>
+#include <WiFiUdp.h>
 
 // ---------- descarga a un bufer en la PSRAM ----------
 char *baja(const char *url, size_t &len, char *err, size_t nerr) {
@@ -114,3 +115,25 @@ void tareaRed(void *) {
   }
 }
 
+
+// ---------- registro del autosalto: escucha UDP (nucleo 0) y pasa cada linea a loop por una cola ----------
+struct LineaUdp { char t[REG_LEN]; };
+QueueHandle_t colaReg = nullptr;
+void tareaUdp(void *) {
+  WiFiUDP udp; bool abierto = false; char b[REG_LEN + 8];
+  for (;;) {
+    if (WiFi.status() == WL_CONNECTED) {
+      if (!abierto) { abierto = udp.begin(PUERTO_REG); if (abierto) Serial.printf("Registro del autosalto: escuchando UDP %u en %s\n", PUERTO_REG, WiFi.localIP().toString().c_str()); }
+      while (abierto && udp.parsePacket() > 0) {
+        int m = udp.read((uint8_t *)b, sizeof b - 1); if (m < 0) m = 0; b[m] = 0;
+        if (m > 4 && !strncmp(b, "AS1 ", 4)) { LineaUdp l; strlcpy(l.t, b + 4, sizeof l.t); xQueueSend(colaReg, &l, 0); }
+      }
+    } else if (abierto) { udp.stop(); abierto = false; }
+    delay(20);
+  }
+}
+bool recogeRegistro() {   // desde loop
+  LineaUdp l; bool hay = false;
+  while (colaReg && xQueueReceive(colaReg, &l, 0) == pdTRUE) { anadeLineaReg(l.t); hay = true; }
+  return hay;
+}
