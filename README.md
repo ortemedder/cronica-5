@@ -23,7 +23,7 @@ Guarda una copia en la placa, así que al encender sin WiFi enseña lo último q
 - Sin tocar 5 min, vuelve arriba sola.
 
 ## Registro del autosalto (v0.2)
-El script `autosalto.py` (repo autosalto-elite, v0.27 o más) manda cada línea de su registro por WiFi (UDP, puerto 47805, a toda la red local).
+El script `autosalto.py` (repo autosalto-elite, v0.28 o más) manda cada línea de su registro por WiFi (UDP, puerto 47805, a toda la red local).
 Mientras llegan líneas, la placa cambia sola a la pantalla **AUTOSALTO**: salto en curso, combustible, última lectura de la brújula y el registro en colores
 (rojo = problemas, verde = saltos, amarillo = combustible y turbo). A los 3 min sin líneas vuelve a La Crónica.
 - Tocar la pantalla del registro: volver a La Crónica. Tocar la cabecera de La Crónica (arriba del todo): ver el registro.
