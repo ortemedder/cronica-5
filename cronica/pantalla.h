@@ -11,7 +11,7 @@
 Arduino_ESP32RGBPanel *rgb = new Arduino_ESP32RGBPanel(
   40 /* DE */, 41 /* VSYNC */, 39 /* HSYNC */, 42 /* PCLK */,
   45, 48, 47, 21, 14 /* R0-R4 */, 5, 6, 7, 15, 16, 4 /* G0-G5 */, 8, 3, 46, 9, 1 /* B0-B4 */,
-  0, 8, 4, 8 /* hsync */, 0, 8, 4, 8 /* vsync */, 1 /* pclk_active_neg */, 16000000 /* 16 MHz */);
+  0, 8, 4, 8 /* hsync */, 0, 8, 4, 8 /* vsync */, 1 /* pclk_active_neg */, PANTALLA_MHZ * 1000000UL /* config.h */);
 Arduino_RGB_Display *gfx = new Arduino_RGB_Display(800, 480, rgb, 0, false /* sin auto_flush: lo hace vuelca() */);
 uint16_t *fb = nullptr;   // imagen de la pantalla (PSRAM)
 
