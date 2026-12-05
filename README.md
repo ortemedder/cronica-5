@@ -22,21 +22,31 @@ Guarda una copia en la placa, así que al encender sin WiFi enseña lo último q
 - Tocar una noticia con «▸ ver resumen», un comunicado de la hemeroteca o «Partes anteriores»: se abre o se cierra.
 - Sin tocar 5 min, vuelve arriba sola.
 
+## Registro del autosalto (v0.3)
+El script `autosalto.py` (repo autosalto-elite, v0.28 o más) manda cada línea de su registro por WiFi (UDP, puerto 47805, a toda la red local).
+Mientras llegan líneas, la placa cambia sola a la pantalla **AUTOSALTO**: salto en curso, combustible, última lectura de la brújula y el registro en colores
+(rojo = problemas, verde = saltos, amarillo = combustible y turbo). A los 3 min sin líneas vuelve a La Crónica.
+- Tocar la pantalla del registro: volver a La Crónica. Tocar la cabecera de La Crónica (arriba del todo): ver el registro.
+- El PC y la placa tienen que estar en la misma red. Si el registro no llega (algunos routers no pasan la difusión por WiFi), pon en `IP_PANTALLA5` de autosalto.py la IP de la placa: sale en el Monitor Serie («escuchando UDP 47805 en 192.168.…»).
+
 ## Archivos
 - `cronica/cronica.ino`: arranque, táctil y bucle. `config.h`: versión, direcciones, tiempos y colores.
 - `pantalla.h`: pantalla con Arduino_GFX, táctil GT911 (19/20, reset 38) y luz (GPIO 2). Se dibuja con LovyanGFX en sprites y se copia a la pantalla.
-- `modelo.h`: los datos en la PSRAM. `red.h`: WiFi, descarga (en el núcleo 0), copia en FFat y hora.
+- `modelo.h`: los datos en la PSRAM. `red.h`: WiFi, descarga (en el núcleo 0), copia en FFat, hora y escucha UDP del autosalto.
+- `registro.h`: la pantalla del registro del autosalto.
 - `maqueta.h`: monta La Crónica (igual que la web). `dibujo.h`: cabecera, teletipo, dibujos y la ventana que se ve.
 - `fuentes.h` y `emblema.h`: generados por `herramientas/` (fuentes DejaVu con acentos; emblema de CDSN de cdsn-web).
 - `herramientas/simulador/`: compila La Crónica en el PC y saca capturas con los datos de una copia de cdsn-datos.
 
-Capturas del simulador: `imagenes/`.
+Capturas del simulador: `imagenes/` (`registro.png` = pantalla del autosalto).
 
 ## Pendiente (fase 2)
 - Botón **🔊 Escuchar parte**: un MP3 que genera la Orange Pi del pueblo y suena en el altavoz de la placa.
 - Las imágenes con datos de la web (marcador de la guerra, influencia de 7 días) necesitan `sistemas` de faccion.json: de momento no salen.
 
 ## Versiones
+- v0.3 (05/12/2026): pantalla del registro del autosalto por WiFi (UDP 47805), sobre la v0.2.1. Compila con esp32 2.0.17 y Arduino_GFX 1.4.9; probada en el simulador.
+- v0.2.1 (30/11/2026): luz a tope; prueba_gfx v2.
 - v0.2 (30/11/2026): la pantalla pasa a Arduino_GFX (con LovyanGFX temblaba en todos los ajustes); táctil GT911 leído directamente.
 - v0.1.2 (27/11/2026): contra el parpadeo: imagen entera en la PSRAM y 20 imágenes por segundo (TELETIPO 0 en config.h para dejarlo quieto).
 - v0.1.1 (27/11/2026): arreglada la pantalla en blanco (reloj de la pantalla).

@@ -16,6 +16,7 @@ void vuelca(LGFX_Sprite &s, int x, int y) { s.pushSprite(&tft, x, y); }
 #include "../../cronica/modelo.h"
 #include "../../cronica/maqueta.h"
 #include "../../cronica/dibujo.h"
+#include "../../cronica/registro.h"
 
 std::string lee(const std::string &r) { std::ifstream f(r, std::ios::binary); std::stringstream s; s << f.rdbuf(); return s.str(); }
 void foto(const std::string &nom) {
@@ -45,5 +46,16 @@ int main(int argc, char **argv) {
   expHeme[0] = true; maqueta(); pantalla(max<int32_t>(0, altoContenido - CON_H - 300), out + "/3_hemeroteca.ppm");
   seccion = 2; maqueta(); pantalla(0, out + "/4_conflictos.ppm");
   seccion = 4; maqueta(); pantalla(0, out + "/5_vecindario.ppm");
+  // registro del autosalto (lo que manda el PC por UDP)
+  const char *R[] = {"12:00:01 Autosalto Elite v0.27", "12:00:01 Tienes 5 s para poner el juego delante. FIN (End) para parar.",
+    "12:00:06 Pantalla 3440x1440", "12:00:06 Acelerador al 100 %", "12:00:07 Salto 1/12 hacia Col 285 Sector AB-C d12: su estrella es K (repostable)",
+    "12:00:08 brujula  cabeceo  +12.3  guinada   -4.1  delante  (0.86)", "12:00:12 FSD cargando...", "12:00:30 Saltando...",
+    "12:01:10 --- Llegada: estrella de este sistema ---", "12:01:11 Combustible al 54 % < 60 -> PROCESO 2 (repostar)",
+    "12:01:20 Repostando hasta el 100 % (max 150 s)...", "12:02:40 Combustible al 100 %: listo", "12:02:41 Turbo activado (2 s pulsado, 1 s encendido)",
+    "12:02:50 Brujula deslumbrada (brillo 140): giro a la derecha", "12:02:55 No veo la brujula 3",
+    "12:03:00 El destino queda detras de la estrella (saltaria por la corona): me aparto, y esta linea es larga a proposito para ver como se parte en varias",
+    "12:03:05 brujula  cabeceo   -1.2  guinada   +0.8  delante  (0.91)", "12:03:06 Salto 2/12 hacia Pru Euq HW-W d1-44: su estrella es M"};
+  for (auto r : R) anadeLineaReg(r);
+  pintaCabReg(); pintaTeleReg(); pintaRegistro(); foto(out + "/6_registro.ppm");
   return 0;
 }
