@@ -22,15 +22,23 @@ Guarda una copia en la placa, así que al encender sin WiFi enseña lo último q
 - Tocar una noticia con «▸ ver resumen», un comunicado de la hemeroteca o «Partes anteriores»: se abre o se cierra.
 - Sin tocar 5 min, vuelve arriba sola.
 
+## Registro del autosalto (v0.2)
+El script `autosalto.py` (repo autosalto-elite, v0.27 o más) manda cada línea de su registro por WiFi (UDP, puerto 47805, a toda la red local).
+Mientras llegan líneas, la placa cambia sola a la pantalla **AUTOSALTO**: salto en curso, combustible, última lectura de la brújula y el registro en colores
+(rojo = problemas, verde = saltos, amarillo = combustible y turbo). A los 3 min sin líneas vuelve a La Crónica.
+- Tocar la pantalla del registro: volver a La Crónica. Tocar la cabecera de La Crónica (arriba del todo): ver el registro.
+- El PC y la placa tienen que estar en la misma red. Si el registro no llega (algunos routers no pasan la difusión por WiFi), pon en `IP_PANTALLA5` de autosalto.py la IP de la placa: sale en el Monitor Serie («escuchando UDP 47805 en 192.168.…»).
+
 ## Archivos
 - `cronica/cronica.ino`: arranque, táctil y bucle. `config.h`: versión, direcciones, tiempos y colores.
 - `pantalla.h`: pines de la placa (RGB, GT911 en 19/20 con reset en 38, luz en GPIO 2).
-- `modelo.h`: los datos en la PSRAM. `red.h`: WiFi, descarga (en el núcleo 0), copia en FFat y hora.
+- `modelo.h`: los datos en la PSRAM. `red.h`: WiFi, descarga (en el núcleo 0), copia en FFat, hora y escucha UDP del autosalto.
+- `registro.h`: la pantalla del registro del autosalto.
 - `maqueta.h`: monta La Crónica (igual que la web). `dibujo.h`: cabecera, teletipo, dibujos y la ventana que se ve.
 - `fuentes.h` y `emblema.h`: generados por `herramientas/` (fuentes DejaVu con acentos; emblema de CDSN de cdsn-web).
 - `herramientas/simulador/`: compila La Crónica en el PC y saca capturas con los datos de una copia de cdsn-datos.
 
-Capturas del simulador: `imagenes/`.
+Capturas del simulador: `imagenes/` (`registro.png` = pantalla del autosalto).
 
 ## Pendiente (fase 2)
 - Botón **🔊 Escuchar parte**: un MP3 que genera la Orange Pi del pueblo y suena en el altavoz de la placa.
@@ -38,5 +46,6 @@ Capturas del simulador: `imagenes/`.
 
 ## Versiones
 - v0.1 (27/11/2026): primera versión (probada en el simulador; falta probarla en la placa).
+- v0.2 (05/12/2026): pantalla del registro del autosalto por WiFi (UDP 47805). Compila con esp32 2.0.17; probada en el simulador.
 
 Creado por Cmdr Ortem Ed Der (ortemedder@gmail.com) y Claude.
