@@ -1,9 +1,9 @@
 // config.h - version, direcciones de los datos, tiempos y colores de La Cronica
 #pragma once
 
-#define VERSION "v0.3"
+#define VERSION "v0.3.1"
 #define TELETIPO 1   // 0 = teletipo quieto (para probar si el parpadeo viene de moverlo)
-#define PANTALLA_MHZ 14   // reloj de la pantalla (14 = el que mejor iba en las pruebas; si parpadea, prueba 12)
+#define PANTALLA_MHZ 16   // reloj de la pantalla: 16 (con 14 sale en blanco, ver v0.1.1)
 
 // Datos (los mismos que lee la web cdsn-web)
 const char *URL_FACCION = "https://raw.githubusercontent.com/ortemedder/cdsn-datos/main/faccion.json";
