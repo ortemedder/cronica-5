@@ -1,49 +1,82 @@
-// pantalla.h - placa ESP32-8048S050C: pantalla RGB 800x480 (ST7262), tactil GT911 y luz en GPIO 2
+// pantalla.h - placa ESP32-8048S050C: pantalla RGB 800x480 (ST7262), tactil GT911 y luz en GPIO 2.
+// v0.2: la pantalla va con Arduino_GFX (con LovyanGFX temblaba). LovyanGFX se queda para dibujar en sprites
+// (fuentes con acentos, figuras) y vuelca() copia el sprite a la imagen de la pantalla.
 #pragma once
+#include <Arduino_GFX_Library.h>   // "GFX Library for Arduino" 1.4.9 (las nuevas piden la esp32 3.x)
+#include <esp32s3/rom/cache.h>
+#include <Wire.h>
 #define LGFX_USE_V1
 #include <LovyanGFX.hpp>
-#include <lgfx/v1/platforms/esp32s3/Panel_RGB.hpp>
-#include <lgfx/v1/platforms/esp32s3/Bus_RGB.hpp>
 
-class LGFX : public lgfx::LGFX_Device {
-  lgfx::Panel_RGB     _panel;
-  lgfx::Bus_RGB       _bus;
-  lgfx::Light_PWM     _luz;
-  lgfx::Touch_GT911   _tactil;
-public:
-  LGFX() {
-    { auto c = _panel.config();
-      c.memory_width = 800; c.memory_height = 480;
-      c.panel_width  = 800; c.panel_height  = 480;
-      c.offset_x = 0; c.offset_y = 0;
-      _panel.config(c); }
-    { auto c = _panel.config_detail();
-      c.use_psram = 1;                       // la imagen de la pantalla, en la PSRAM
-      _panel.config_detail(c); }
-    { auto c = _bus.config();
-      c.panel = &_panel;
-      c.pin_d0  = 8;  c.pin_d1  = 3;  c.pin_d2  = 46; c.pin_d3  = 9;  c.pin_d4  = 1;    // azul
-      c.pin_d5  = 5;  c.pin_d6  = 6;  c.pin_d7  = 7;  c.pin_d8  = 15; c.pin_d9  = 16; c.pin_d10 = 4;   // verde
-      c.pin_d11 = 45; c.pin_d12 = 48; c.pin_d13 = 47; c.pin_d14 = 21; c.pin_d15 = 14;   // rojo
-      c.pin_henable = 40; c.pin_vsync = 41; c.pin_hsync = 39; c.pin_pclk = 42;
-      c.freq_write = 14000000;               // 14 MHz: deja aire a la PSRAM (con 16 a veces la imagen se desplaza)
-      c.hsync_polarity = 0; c.hsync_front_porch = 8; c.hsync_pulse_width = 4; c.hsync_back_porch = 8;
-      c.vsync_polarity = 0; c.vsync_front_porch = 8; c.vsync_pulse_width = 4; c.vsync_back_porch = 8;
-      c.pclk_idle_high = 1;
-      _bus.config(c); }
-    _panel.setBus(&_bus);
-    { auto c = _luz.config();
-      c.pin_bl = 2; c.freq = 44100; c.pwm_channel = 7; c.invert = false;
-      _luz.config(c); _panel.setLight(&_luz); }
-    { auto c = _tactil.config();
-      c.x_min = 0; c.x_max = 799; c.y_min = 0; c.y_max = 479;
-      c.pin_int = -1; c.pin_rst = 38;
-      c.bus_shared = false; c.offset_rotation = 0;
-      c.i2c_port = 1; c.pin_sda = 19; c.pin_scl = 20; c.freq = 400000;
-      c.i2c_addr = 0x14;                     // si no contesta, la libreria prueba 0x5D
-      _tactil.config(c); _panel.setTouch(&_tactil); }
-    setPanel(&_panel);
+Arduino_ESP32RGBPanel *rgb = new Arduino_ESP32RGBPanel(
+  40 /* DE */, 41 /* VSYNC */, 39 /* HSYNC */, 42 /* PCLK */,
+  45, 48, 47, 21, 14 /* R0-R4 */, 5, 6, 7, 15, 16, 4 /* G0-G5 */, 8, 3, 46, 9, 1 /* B0-B4 */,
+  0, 8, 4, 8 /* hsync */, 0, 8, 4, 8 /* vsync */, 1 /* pclk_active_neg */, PANTALLA_MHZ * 1000000UL /* config.h */);
+Arduino_RGB_Display *gfx = new Arduino_RGB_Display(800, 480, rgb, 0, false /* sin auto_flush: lo hace vuelca() */);
+uint16_t *fb = nullptr;   // imagen de la pantalla (PSRAM)
+
+LGFX_Sprite tft;   // no se ve: solo sirve para medir textos con las fuentes
+
+// Los sprites van en rgb565_nonswapped (el mismo formato que la imagen de la pantalla) y se copian tal cual
+void vuelca(LGFX_Sprite &s, int x, int y) {
+  if (!fb) return;
+  int w = s.width(), h = s.height();
+  const uint16_t *src = (const uint16_t *)s.getBuffer();
+  if (x == 0 && w == 800) memcpy(fb + y * 800, src, w * h * 2);
+  else for (int r = 0; r < h; r++) memcpy(fb + (y + r) * 800 + x, src + r * w, w * 2);
+  Cache_WriteBack_Addr((uint32_t)(fb + y * 800), h * 800 * 2);
+}
+void pantallaRellena(uint32_t rgb888) {
+  gfx->fillScreen(gfx->color565((rgb888 >> 16) & 255, (rgb888 >> 8) & 255, rgb888 & 255));
+  Cache_WriteBack_Addr((uint32_t)fb, 800 * 480 * 2);
+}
+void luz(uint8_t brillo) { pinMode(2, OUTPUT); digitalWrite(2, brillo ? HIGH : LOW); }   // v0.2.1: a tope (con PWM salia oscura)
+
+// ---------- tactil GT911 (I2C en 19/20, reset en 38) ----------
+uint8_t gtDir = 0; uint16_t gtW = 800, gtH = 480;
+bool gtLee(uint16_t reg, uint8_t *b, int n) {
+  Wire.beginTransmission(gtDir); Wire.write(reg >> 8); Wire.write(reg & 255);
+  if (Wire.endTransmission() != 0) return false;
+  if (Wire.requestFrom((int)gtDir, n) != n) return false;
+  for (int i = 0; i < n; i++) b[i] = Wire.read();
+  return true;
+}
+void gtEscribe(uint16_t reg, uint8_t v) {
+  Wire.beginTransmission(gtDir); Wire.write(reg >> 8); Wire.write(reg & 255); Wire.write(v); Wire.endTransmission();
+}
+void tactilInicia() {
+  pinMode(38, OUTPUT); digitalWrite(38, LOW); delay(10); digitalWrite(38, HIGH); delay(60);
+  Wire.begin(19, 20, 400000);
+  for (uint8_t d : {0x5D, 0x14}) { Wire.beginTransmission(d); if (Wire.endTransmission() == 0) { gtDir = d; break; } }
+  uint8_t c[4];
+  if (gtDir && gtLee(0x8048, c, 4)) {   // resolucion que tiene configurada el GT911
+    uint16_t w = c[0] | (c[1] << 8), h = c[2] | (c[3] << 8);
+    if (w > 100 && h > 100) { gtW = w; gtH = h; }
   }
-};
+  Serial.printf("GT911 en 0x%02X, %ux%u\n", gtDir, gtW, gtH);
+}
+// Devuelve true si hay un dedo (y su posicion). Lee como mucho cada 15 ms.
+bool tactil(int32_t *x, int32_t *y) {
+  static uint32_t t = 0; static bool hay = false; static int32_t ux, uy;
+  if (gtDir && millis() - t >= 15) {
+    t = millis();
+    uint8_t st;
+    if (gtLee(0x814E, &st, 1) && (st & 0x80)) {
+      uint8_t p[4];
+      if ((st & 0x0F) && gtLee(0x8150, p, 4)) {
+        ux = (int32_t)(p[0] | (p[1] << 8)) * 800 / gtW; uy = (int32_t)(p[2] | (p[3] << 8)) * 480 / gtH;
+        hay = true;
+      } else hay = false;
+      gtEscribe(0x814E, 0);
+    }
+  }
+  *x = ux; *y = uy; return hay;
+}
 
-LGFX tft;
+bool pantallaInicia() {
+  if (!gfx->begin()) { Serial.println("ERROR: gfx->begin()"); return false; }
+  fb = gfx->getFramebuffer();
+  tft.setColorDepth(16); tft.createSprite(1, 1);
+  tactilInicia();
+  return fb != nullptr;
+}

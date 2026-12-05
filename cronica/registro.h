@@ -103,7 +103,7 @@ void pintaRegistro() {
     }
     if (m != l) { g.setTextColor(C_NAR_OSC); g.drawString(String(l).substring(0, 8), xh, y); }
   }
-  g.pushSprite(0, CON_Y);
+  vuelca(g, 0, CON_Y);
 }
 
 // ---------- cabecera: titulo, salto en curso, estado y banda con la brujula ----------
@@ -134,7 +134,7 @@ void pintaCabReg() {
   g.setFont(&FU[MONOB].f); g.setTextColor((uint32_t)0x001424);
   String b = regBrujula.length() ? regBrujula : String("brújula: sin lectura");
   g.drawString(b, (ANCHO - g.textWidth(b)) / 2, y0 + 3);
-  g.pushSprite(0, 0);
+  vuelca(g, 0, 0);
 }
 
 void pintaTeleReg() {
@@ -145,5 +145,5 @@ void pintaTeleReg() {
   g.setFont(&FU[MONO].f); g.setTextColor(mezcla((uint32_t)0x00070b, C_CIAN, 0.7f));
   const char *t = "REGISTRO DEL AUTOSALTO · toca la pantalla para volver a La Crónica";
   g.drawString(t, (ANCHO - g.textWidth(t)) / 2, 5);
-  g.pushSprite(0, TEL_Y);
+  vuelca(g, 0, TEL_Y);
 }
