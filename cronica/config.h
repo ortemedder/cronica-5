@@ -3,7 +3,7 @@
 
 #define VERSION "v0.3"
 #define TELETIPO 1   // 0 = teletipo quieto (para probar si el parpadeo viene de moverlo)
-#define PANTALLA_MHZ 16   // reloj de la pantalla: si parpadea, prueba 14 o 12 (la que mejor saliera en prueba_gfx)
+#define PANTALLA_MHZ 14   // reloj de la pantalla (14 = el que mejor iba en las pruebas; si parpadea, prueba 12)
 
 // Datos (los mismos que lee la web cdsn-web)
 const char *URL_FACCION = "https://raw.githubusercontent.com/ortemedder/cdsn-datos/main/faccion.json";
