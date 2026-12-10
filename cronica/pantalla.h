@@ -26,6 +26,18 @@ void vuelca(LGFX_Sprite &s, int x, int y) {
   else for (int r = 0; r < h; r++) memcpy(fb + (y + r) * 800 + x, src + r * w, w * 2);
   Cache_WriteBack_Addr((uint32_t)(fb + y * 800), h * 800 * 2);
 }
+// v0.4 (espejo): copia de un sprite de pantalla entera solo las franjas de 8 filas que cambian. Devuelve cuantas.
+int copiaCambios(LGFX_Sprite &s, bool todo) {
+  if (!fb || s.width() != 800 || s.height() != 480) return 0;
+  const uint16_t *src = (const uint16_t *)s.getBuffer(); int n = 0;
+  for (int y = 0; y < 480; y += 8) {
+    size_t b = 8 * 800 * 2;
+    if (!todo && !memcmp(fb + y * 800, src + y * 800, b)) continue;
+    memcpy(fb + y * 800, src + y * 800, b);
+    Cache_WriteBack_Addr((uint32_t)(fb + y * 800), b); n++;
+  }
+  return n;
+}
 void pantallaRellena(uint32_t rgb888) {
   gfx->fillScreen(gfx->color565((rgb888 >> 16) & 255, (rgb888 >> 8) & 255, rgb888 & 255));
   Cache_WriteBack_Addr((uint32_t)fb, 800 * 480 * 2);

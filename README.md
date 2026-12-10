@@ -29,11 +29,20 @@ Mientras llegan líneas, la placa cambia sola a la pantalla **AUTOSALTO**: salto
 - Tocar la pantalla del registro: volver a La Crónica. Tocar la cabecera de La Crónica (arriba del todo): ver el registro.
 - El PC y la placa tienen que estar en la misma red. Si el registro no llega (algunos routers no pasan la difusión por WiFi), pon en `IP_PANTALLA5` de autosalto.py la IP de la placa: sale en el Monitor Serie («escuchando UDP 47805 en 192.168.…»).
 
+## Espejo del lanzador (v0.4)
+El lanzador del autosalto (v1.20 o más, casilla «Pantalla de 5": espejo de la ventana») manda cada segundo una foto JPEG
+de su parte de abajo (brújula, datos, gráficas, mira) a la placa por TCP, puerto 47807. La placa la enseña a pantalla
+completa y solo copia las franjas que cambian, para que no parpadee. Si la IP de la pantalla es 255.255.255.255, el PC
+busca la placa solo (pregunta «AS? » por difusión al puerto 47805 y la placa contesta «CR5 »).
+- Mientras lleguen fotos se ve el espejo; 10 s sin fotos, vuelve a lo de antes (registro o La Crónica).
+- Tocar el espejo: La Crónica durante 2 min.
+- En el Monitor Serie: «ESPEJO: esperando fotos en TCP 47807» y, cada 60 fotos, cuántas franjas se copian.
+
 ## Archivos
 - `cronica/cronica.ino`: arranque, táctil y bucle. `config.h`: versión, direcciones, tiempos y colores.
 - `pantalla.h`: pantalla con Arduino_GFX, táctil GT911 (19/20, reset 38) y luz (GPIO 2). Se dibuja con LovyanGFX en sprites y se copia a la pantalla.
 - `modelo.h`: los datos en la PSRAM. `red.h`: WiFi, descarga (en el núcleo 0), copia en FFat, hora y escucha UDP del autosalto.
-- `registro.h`: la pantalla del registro del autosalto.
+- `registro.h`: la pantalla del registro del autosalto. `espejo.h`: el espejo del lanzador.
 - `maqueta.h`: monta La Crónica (igual que la web). `dibujo.h`: cabecera, teletipo, dibujos y la ventana que se ve.
 - `fuentes.h` y `emblema.h`: generados por `herramientas/` (fuentes DejaVu con acentos; emblema de CDSN de cdsn-web).
 - `herramientas/simulador/`: compila La Crónica en el PC y saca capturas con los datos de una copia de cdsn-datos.
@@ -45,6 +54,7 @@ Capturas del simulador: `imagenes/` (`registro.png` = pantalla del autosalto).
 - Las imágenes con datos de la web (marcador de la guerra, influencia de 7 días) necesitan `sistemas` de faccion.json: de momento no salen.
 
 ## Versiones
+- v0.4 (10/12/2026): ESPEJO: la ventana del lanzador del autosalto (v1.20 o más) en la pantalla, una foto por segundo por WiFi (TCP 47807); solo se copian las franjas que cambian.
 - v0.3.2 (05/12/2026): teletipo quieto por defecto (moverlo hacía parpadear la pantalla); el registro del autosalto se repinta como mucho 2 veces por segundo.
 - v0.3.1 (05/12/2026): pantalla otra vez a 16 MHz (a 14 sale en blanco).
 - v0.3 (05/12/2026): pantalla del registro del autosalto por WiFi (UDP 47805), sobre la v0.2.1. Reloj de la pantalla en config.h (PANTALLA_MHZ) para probar contra el parpadeo. Compila con esp32 2.0.17 y Arduino_GFX 1.4.9; probada en el simulador.

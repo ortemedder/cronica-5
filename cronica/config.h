@@ -1,7 +1,7 @@
 // config.h - version, direcciones de los datos, tiempos y colores de La Cronica
 #pragma once
 
-#define VERSION "v0.3.2"
+#define VERSION "v0.4"
 #define TELETIPO 0   // 1 = teletipo en movimiento (hace parpadear la pantalla); 0 = quieto
 #define PANTALLA_MHZ 16   // reloj de la pantalla: 16 (con 14 sale en blanco, ver v0.1.1)
 

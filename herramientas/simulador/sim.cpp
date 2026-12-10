@@ -11,12 +11,14 @@ uint32_t millis() { using namespace std::chrono; static auto t0 = steady_clock::
 LGFX_Sprite tft;   // hace de pantalla
 #define PROF_SPRITE 16
 void vuelca(LGFX_Sprite &s, int x, int y) { s.pushSprite(&tft, x, y); }
+int copiaCambios(LGFX_Sprite &s, bool) { s.pushSprite(&tft, 0, 0); return 60; }
 #include "../../cronica/config.h"
 #include "../../cronica/texto.h"
 #include "../../cronica/modelo.h"
 #include "../../cronica/maqueta.h"
 #include "../../cronica/dibujo.h"
 #include "../../cronica/registro.h"
+#include "../../cronica/espejo.h"
 
 std::string lee(const std::string &r) { std::ifstream f(r, std::ios::binary); std::stringstream s; s << f.rdbuf(); return s.str(); }
 void foto(const std::string &nom) {
@@ -57,5 +59,7 @@ int main(int argc, char **argv) {
     "12:03:05 brujula  cabeceo   -1.2  guinada   +0.8  delante  (0.91)", "12:03:06 Salto 2/12 hacia Pru Euq HW-W d1-44: su estrella es M"};
   for (auto r : R) anadeLineaReg(r);
   pintaCabReg(); pintaTeleReg(); pintaRegistro(); foto(out + "/6_registro.ppm");
+  // espejo: una foto JPEG de la ventana del lanzador (tercer argumento)
+  if (argc > 3) { std::string j = lee(argv[3]); if (pintaEspejo((const uint8_t *)j.data(), j.size(), true)) foto(out + "/7_espejo.ppm"); else printf("espejo: no se pudo\n"); }
   return 0;
 }
