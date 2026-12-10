@@ -127,6 +127,9 @@ void tareaUdp(void *) {
       while (abierto && udp.parsePacket() > 0) {
         int m = udp.read((uint8_t *)b, sizeof b - 1); if (m < 0) m = 0; b[m] = 0;
         if (m > 4 && !strncmp(b, "AS1 ", 4)) { LineaUdp l; strlcpy(l.t, b + 4, sizeof l.t); xQueueSend(colaReg, &l, 0); }
+        else if (m >= 4 && !strncmp(b, "AS? ", 4)) {   // v0.4: el PC busca la placa para el espejo
+          udp.beginPacket(udp.remoteIP(), udp.remotePort()); udp.print("CR5 " VERSION); udp.endPacket();
+        }
       }
     } else if (abierto) { udp.stop(); abierto = false; }
     delay(20);
@@ -136,4 +139,35 @@ bool recogeRegistro() {   // desde loop
   LineaUdp l; bool hay = false;
   while (colaReg && xQueueReceive(colaReg, &l, 0) == pdTRUE) { anadeLineaReg(l.t); hay = true; }
   return hay;
+}
+
+// ---------- v0.4 espejo: recibe las fotos del lanzador por TCP (nucleo 0) y las deja en la PSRAM para loop ----------
+void tareaEspejo(void *) {
+  WiFiServer srv(PUERTO_ESPEJO); bool abierto = false;
+  for (;;) {
+    if (WiFi.status() != WL_CONNECTED) { if (abierto) { srv.end(); abierto = false; } delay(500); continue; }
+    if (!abierto) { srv.begin(); srv.setNoDelay(true); abierto = true; Serial.printf("ESPEJO: esperando fotos en TCP %u\n", PUERTO_ESPEJO); }
+    WiFiClient c = srv.available();
+    if (!c) { delay(20); continue; }
+    c.setTimeout(3);
+    uint8_t h[8]; size_t len = 0; uint8_t *buf = nullptr;
+    if (c.readBytes(h, 8) == 8 && !memcmp(h, "ESP1", 4)) {
+      len = h[4] | (h[5] << 8) | (h[6] << 16) | ((uint32_t)h[7] << 24);
+      if (len > 0 && len <= ESPEJO_MAX) buf = (uint8_t *)ps_malloc(len);
+      if (buf) {
+        size_t n = 0; uint32_t t = millis();
+        while (n < len && millis() - t < 4000) {
+          int a = c.read(buf + n, len - n);
+          if (a > 0) { n += a; t = millis(); } else delay(2);
+        }
+        if (n < len) { free(buf); buf = nullptr; }
+      }
+    }
+    c.write((const uint8_t *)(buf ? "OK\n" : "NO\n"), 3);
+    c.stop();
+    if (!buf) continue;
+    for (int i = 0; i < 100 && hayEspejo; i++) delay(10);   // que loop haya pintado la anterior
+    if (hayEspejo) { free(buf); continue; }                // va atrasada: esta se pierde
+    espejoJpg = buf; espejoLen = len; hayEspejo = true;
+  }
 }

@@ -18,6 +18,7 @@
 #include "maqueta.h"
 #include "dibujo.h"
 #include "registro.h"
+#include "espejo.h"
 #include "red.h"
 
 int32_t scroll = 0;          // cuanto se ha bajado (px)
@@ -94,6 +95,7 @@ void setup() {
   xTaskCreatePinnedToCore(tareaRed, "red", 16384, nullptr, 1, nullptr, 0);
   colaReg = xQueueCreate(40, sizeof(LineaUdp));
   xTaskCreatePinnedToCore(tareaUdp, "udp", 6144, nullptr, 1, nullptr, 0);
+  xTaskCreatePinnedToCore(tareaEspejo, "espejo", 6144, nullptr, 1, nullptr, 0);
   delay(1200);   // que se vea la presentacion
   pantallaRellena(C_FONDO);
   rehace();
@@ -125,9 +127,41 @@ bool bucleRegistro(uint32_t ms) {   // true mientras se ensena el registro
   return true;
 }
 
+// ---------- v0.4: espejo de la ventana del lanzador (espejo.h) ----------
+bool estabaEsp = false, tocaEsp = false, quitadoEsp = false;
+bool bucleEspejo(uint32_t ms) {   // true mientras se ensena el espejo
+  if (hayEspejo) {
+    uint8_t *j = (uint8_t *)espejoJpg; size_t n = espejoLen;
+    tUltEspejo = ms;
+    if (quitadoEsp && ms - tQuitaEspejo > QUITA_MS) quitadoEsp = false;
+    if (!quitadoEsp) verEspejo = true;
+    if (verEspejo) {
+      bool todo = !estabaEsp; estabaEsp = true;
+      if (todo) { tocando = false; vel = 0; tocaEsp = false; }
+      int f = pintaEspejo(j, n, todo); nEspejo++; nFranjas += f;
+      if (nEspejo % 60 == 1) Serial.printf("ESPEJO: %u fotos, %u franjas de 60 copiadas de media, %u bytes la ultima\n",
+                                           nEspejo, nFranjas / nEspejo, (unsigned)n);
+    }
+    espejoJpg = nullptr; hayEspejo = false; free(j);
+  }
+  if (verEspejo && ms - tUltEspejo > ESPEJO_MS) verEspejo = false;   // el lanzador ya no manda
+  if (verEspejo) {
+    int32_t x, y;
+    if (tactil(&x, &y)) tocaEsp = true;
+    else if (tocaEsp) { tocaEsp = false; verEspejo = false; quitadoEsp = true; tQuitaEspejo = ms; }   // tocar: fuera un rato
+  }
+  if (!verEspejo && estabaEsp) {   // vuelve lo de antes, entero
+    estabaEsp = false;
+    if (verRegistro) { regRepinta = true; tCab = 0; pintaTeleReg(); }
+    else { repinta = true; pintaCabecera(); pintaTeletipo(0); tCab = ms; }
+  }
+  return verEspejo;
+}
+
 void loop() {
   uint32_t ms = millis();
-  if (recogeNuevos()) { rehace(); if (!verRegistro) { pintaCabecera(); pintaTeletipo(0); tCab = ms; } }
+  if (recogeNuevos()) { rehace(); if (!verRegistro && !verEspejo) { pintaCabecera(); pintaTeletipo(0); tCab = ms; } }
+  if (bucleEspejo(ms)) { recogeRegistro(); delay(1); return; }
   if (bucleRegistro(ms)) { delay(1); return; }
   miraTactil();
   if (!tocando && vel != 0) {   // inercia
